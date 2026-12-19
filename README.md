@@ -287,4 +287,5 @@ Check that `index.html`, `style.css` and `script.js` are in the same directory a
 
 ## License
 
-No license has been specified in the supplied project files. Add a `LICENSE` file before distributing the project if you want to grant others explicit reuse, modification or redistribution rights.
+MIT License  
+Free to play, modify, and share.
