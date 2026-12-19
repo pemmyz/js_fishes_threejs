@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Three.js 3D Aquarium — Fish Simulation & Performance Stress Test</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loading-screen" class="overlay-screen">
+    <div class="loading-card">
+      <div class="loading-emblem">
+        <span class="pulse-ring"></span>
+        <span class="emblem-core">3D</span>
+      </div>
+      <h1>Abyssal Benchmark Aquarium</h1>
+      <p id="loading-status">Initializing WebGL2 context &amp; procedural ecosystem...</p>
+      <div class="progress-track">
+        <div id="loading-bar" class="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WebGL Error Modal -->
+  <div id="webgl-error" class="overlay-screen hidden" role="alert">
+    <div class="error-card">
+      <h2>WebGL Unavailable</h2>
+      <p id="webgl-error-msg">
+        Unable to initialize a WebGL rendering context. Please ensure hardware acceleration is enabled and your browser supports WebGL.
+      </p>
+      <button onclick="location.reload()" class="btn primary">Retry</button>
+    </div>
+  </div>
+
+  <!-- WebGL Canvas -->
+  <canvas id="aquarium-canvas"></canvas>
+
+  <!-- Performance Monitoring HUD (Top-Left) -->
+  <aside id="perf-hud" class="hud-panel" aria-label="Performance Monitor">
+    <div class="hud-header">
+      <div class="hud-title-row">
+        <span class="status-dot"></span>
+        <span class="hud-title">TELEMETRY // GPU &amp; SIM</span>
+      </div>
+      <span id="hud-mode-badge" class="mode-badge">REALISTIC</span>
+    </div>
+
+    <div class="fps-hero">
+      <div class="fps-main">
+        <span id="hud-fps" class="fps-value fps-good">60</span>
+        <span class="fps-unit">FPS</span>
+      </div>
+      <canvas id="fps-graph" width="148" height="44" title="Live FPS History"></canvas>
+    </div>
+
+    <div class="hud-grid">
+      <div class="metric">
+        <span class="m-label">AVG FPS</span>
+        <span id="hud-avg-fps" class="m-val">60.0</span>
+      </div>
+      <div class="metric">
+        <span class="m-label">MIN / MAX</span>
+        <span class="m-val"><span id="hud-min-fps">60</span> / <span id="hud-max-fps">60</span></span>
+      </div>
+      <div class="metric">
+        <span class="m-label">FRAME TIME</span>
+        <span id="hud-frametime" class="m-val">16.6 ms</span>
+      </div>
+      <div class="metric">
+        <span class="m-label">SIM UPDATE</span>
+        <span id="hud-simtime" class="m-val">0.50 ms</span>
+      </div>
+      <div class="metric">
+        <span class="m-label">TOTAL FISH</span>
+        <span id="hud-total-fish" class="m-val accent">500</span>
+      </div>
+      <div class="metric">
+        <span class="m-label">VISIBLE FISH</span>
+        <span id="hud-visible-fish" class="m-val">500</span>
+      </div>
+      <div class="metric">
+        <span class="m-label">DRAW CALLS</span>
+        <span id="hud-drawcalls" class="m-val">0</span>
+      </div>
+      <div class="metric">
+        <span class="m-label">TRIANGLES</span>
+        <span id="hud-triangles" class="m-val">0</span>
+      </div>
+    </div>
+
+    <div id="hud-renderer-info" class="renderer-footer">
+      WebGL2 • Geom: 0 • Tex: 0 • Shaders: 0
+    </div>
+  </aside>
+
+  <!-- Selected Fish Inspector (Bottom-Left) -->
+  <section id="fish-inspector" class="inspector-panel hidden" aria-label="Selected Fish Inspector">
+    <div class="inspector-header">
+      <span id="insp-species">Species</span>
+      <button id="btn-clear-fish" class="icon-btn" title="Close Inspector">&times;</button>
+    </div>
+    <div class="inspector-stats">
+      <div><span>Speed:</span> <strong id="insp-speed">0.0 m/s</strong></div>
+      <div><span>Depth:</span> <strong id="insp-depth">0.0 m</strong></div>
+      <div><span>Neighbors:</span> <strong id="insp-neighbors">0</strong></div>
+      <div><span>LOD Tier:</span> <strong id="insp-lod">High</strong></div>
+    </div>
+    <div class="inspector-actions">
+      <button id="btn-follow-fish" class="btn small primary">Follow Fish</button>
+    </div>
+  </section>
+
+  <!-- Camera Presets & Navigation Bar (Bottom-Center) -->
+  <nav id="camera-bar" class="camera-bar" aria-label="Camera Presets">
+    <button class="cam-preset-btn active" data-preset="0" title="Key 1">Overview</button>
+    <button class="cam-preset-btn" data-preset="1" title="Key 2">Close-Up</button>
+    <button class="cam-preset-btn" data-preset="2" title="Key 3">School Track</button>
+    <button class="cam-preset-btn" data-preset="3" title="Key 4">Cinematic</button>
+    <button class="cam-preset-btn" data-preset="4" title="Key 5">Wide Bench</button>
+    <span class="bar-divider"></span>
+    <button id="btn-spectator" class="cam-action-btn" title="Toggle First-Person Spectator Mode (WASD + Mouse)">Spectator</button>
+    <button id="btn-reset-cam" class="cam-action-btn" title="Reset Camera (R)">Reset</button>
+  </nav>
+
+  <div id="spectator-hint" class="spectator-hint hidden">
+    Spectator Mode: Drag to look • <strong>W/A/S/D</strong> Move • <strong>Space/Shift</strong> Up/Down • <strong>Esc</strong> Exit
+  </div>
+
+  <!-- Collapsible Control Panel (Right) -->
+  <aside id="control-panel" class="control-panel" aria-label="Simulation Controls">
+    <div class="panel-header">
+      <h2>AQUARIUM LAB</h2>
+      <button id="btn-toggle-panel" class="icon-btn" title="Collapse / Expand Panel">&#x25B8;</button>
+    </div>
+
+    <div class="tab-nav" role="tablist">
+      <button class="tab-btn active" data-tab="fish" role="tab">Fish</button>
+      <button class="tab-btn" data-tab="graphics" role="tab">Graphics</button>
+      <button class="tab-btn" data-tab="simulation" role="tab">Boids</button>
+      <button class="tab-btn" data-tab="benchmark" role="tab">Benchmark</button>
+    </div>
+
+    <div class="panel-body">
+      <!-- FISH TAB -->
+      <div id="tab-fish" class="tab-pane active">
+        <div class="control-group">
+          <label class="group-label">Rendering Architecture</label>
+          <div class="mode-switch">
+            <button id="btn-mode-realistic" class="mode-opt active">Realistic</button>
+            <button id="btn-mode-extreme" class="mode-opt">Extreme GPU</button>
+          </div>
+          <p id="mode-desc" class="helper-text">
+            High-detail multi-fin geometry, dynamic LOD, obstacle avoidance &amp; full 3D Boids flocking.
+          </p>
+        </div>
+
+        <div class="control-group">
+          <label class="group-label">Stress Test Presets</label>
+          <div class="preset-grid">
+            <button class="stress-btn" data-count="100">Low<span>100</span></button>
+            <button class="stress-btn active" data-count="500">Medium<span>500</span></button>
+            <button class="stress-btn" data-count="1000">High<span>1,000</span></button>
+            <button class="stress-btn" data-count="2500">Extreme<span>2,500</span></button>
+            <button class="stress-btn" data-count="5000">Insane<span>5,000</span></button>
+            <button class="stress-btn" data-count="10000">Maximum<span>10,000</span></button>
+            <button class="stress-btn ultra" data-count="25000">Ultra GPU<span>25,000</span></button>
+            <button class="stress-btn ultra" data-count="50000">Overdrive<span>50,000</span></button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label class="group-label">Custom Fish Count</label>
+          <div class="count-row">
+            <button id="btn-dec-fish" class="btn small" title="-100 fish">&minus;100</button>
+            <input id="input-custom-fish" type="number" min="1" max="50000" value="500" />
+            <button id="btn-inc-fish" class="btn small" title="+100 fish">+100</button>
+            <button id="btn-apply-fish" class="btn small primary">Set</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="action-row">
+            <button id="btn-pause" class="btn flex-1">Pause</button>
+            <button id="btn-reset-sim" class="btn flex-1">Reset</button>
+            <button id="btn-randomize-colors" class="btn flex-1">Colors</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="slider-header">
+            <label for="slider-swim-speed">Swimming Speed</label>
+            <span id="val-swim-speed" class="val-pill">1.0x</span>
+          </div>
+          <input id="slider-swim-speed" type="range" min="0.1" max="3.0" step="0.1" value="1.0" />
+        </div>
+
+        <div class="control-group">
+          <label class="group-label">Active Fish Species</label>
+          <div id="species-toggles" class="species-list"></div>
+        </div>
+      </div>
+
+      <!-- GRAPHICS TAB -->
+      <div id="tab-graphics" class="tab-pane">
+        <div class="control-group">
+          <label class="group-label">Visual Features</label>
+          <div class="toggle-list">
+            <label class="toggle-item"><span>Real-time Shadows</span><input id="chk-shadows" type="checkbox" checked /></label>
+            <label class="toggle-item"><span>Underwater Particles</span><input id="chk-particles" type="checkbox" checked /></label>
+            <label class="toggle-item"><span>Rising Bubbles</span><input id="chk-bubbles" type="checkbox" checked /></label>
+            <label class="toggle-item"><span>Coral &amp; Plants</span><input id="chk-plants" type="checkbox" checked /></label>
+            <label class="toggle-item"><span>Aquarium Glass Walls</span><input id="chk-glass" type="checkbox" checked /></label>
+            <label class="toggle-item"><span>Bloom Post-Processing</span><input id="chk-postfx" type="checkbox" /></label>
+            <label class="toggle-item"><span>Dynamic Distance LOD</span><input id="chk-lod" type="checkbox" checked /></label>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label class="group-label" for="select-lighting">Lighting Quality</label>
+          <select id="select-lighting" class="select-input">
+            <option value="low">Low (Ambient + Sun)</option>
+            <option value="medium" selected>Medium (Caustics + God Rays)</option>
+            <option value="high">High (Full Reef Lights + Shadows)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="slider-header">
+            <label for="slider-res">Render Resolution Scale</label>
+            <span id="val-res" class="val-pill">1.00x</span>
+          </div>
+          <input id="slider-res" type="range" min="0.5" max="2.0" step="0.1" value="1.0" />
+        </div>
+      </div>
+
+      <!-- SIMULATION TAB -->
+      <div id="tab-simulation" class="tab-pane">
+        <div class="control-group">
+          <label class="toggle-item highlight">
+            <span>Enable Boids Flocking</span>
+            <input id="chk-flocking" type="checkbox" checked />
+          </label>
+        </div>
+
+        <div class="control-group">
+          <div class="slider-header">
+            <label for="slider-sep">Separation Strength</label>
+            <span id="val-sep" class="val-pill">1.6</span>
+          </div>
+          <input id="slider-sep" type="range" min="0" max="4" step="0.1" value="1.6" />
+        </div>
+
+        <div class="control-group">
+          <div class="slider-header">
+            <label for="slider-align">Alignment Strength</label>
+            <span id="val-align" class="val-pill">1.2</span>
+          </div>
+          <input id="slider-align" type="range" min="0" max="4" step="0.1" value="1.2" />
+        </div>
+
+        <div class="control-group">
+          <div class="slider-header">
+            <label for="slider-coh">Cohesion Strength</label>
+            <span id="val-coh" class="val-pill">1.0</span>
+          </div>
+          <input id="slider-coh" type="range" min="0" max="4" step="0.1" value="1.0" />
+        </div>
+
+        <div class="control-group">
+          <div class="slider-header">
+            <label for="slider-avoid">Obstacle Avoidance</label>
+            <span id="val-avoid" class="val-pill">2.2</span>
+          </div>
+          <input id="slider-avoid" type="range" min="0" max="5" step="0.1" value="2.2" />
+        </div>
+
+        <div class="control-group">
+          <div class="slider-header">
+            <label for="slider-bounds">Tank Boundary Scale</label>
+            <span id="val-bounds" class="val-pill">1.0x</span>
+          </div>
+          <input id="slider-bounds" type="range" min="0.6" max="1.6" step="0.05" value="1.0" />
+        </div>
+      </div>
+
+      <!-- BENCHMARK TAB -->
+      <div id="tab-benchmark" class="tab-pane">
+        <div class="control-group">
+          <label class="group-label">Automated Stress Test Config</label>
+          <div class="bm-config-grid">
+            <label>
+              <span>Warm-up (s)</span>
+              <input id="input-bm-warmup" type="number" min="1" max="15" value="2" />
+            </label>
+            <label>
+              <span>Sample (s)</span>
+              <input id="input-bm-duration" type="number" min="2" max="20" value="4" />
+            </label>
+            <label>
+              <span>Min FPS Cutoff</span>
+              <input id="input-bm-minfps" type="number" min="5" max="60" value="25" />
+            </label>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="action-row">
+            <button id="btn-start-bm" class="btn primary flex-1">Run Benchmark</button>
+            <button id="btn-stop-bm" class="btn danger" disabled>Stop</button>
+          </div>
+          <div id="bm-status" class="bm-status">Ready. Click Run Benchmark to test scaling from 100 to 10,000+ fish.</div>
+          <div class="progress-track small">
+            <div id="bm-progress-bar" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div id="bm-summary" class="bm-summary hidden"></div>
+
+        <div class="control-group">
+          <div class="bm-table-wrap">
+            <table class="bm-table">
+              <thead>
+                <tr>
+                  <th>Level</th>
+                  <th>Fish</th>
+                  <th>Avg FPS</th>
+                  <th>Min</th>
+                  <th>Frame</th>
+                </tr>
+              </thead>
+              <tbody id="bm-results-body">
+                <tr><td colspan="5" class="empty-cell">No benchmark runs yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <button id="btn-export-csv" class="btn full-width" disabled>Export Results CSV</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
