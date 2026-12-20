@@ -189,7 +189,6 @@ body.fullscreen-mobile #aquarium-canvas {
   height: 100dvh;
 }
 
-body.fullscreen-mobile #perf-hud,
 body.fullscreen-mobile #camera-bar,
 body.fullscreen-mobile #fish-inspector {
   display: none !important;
@@ -208,6 +207,68 @@ body.fullscreen-mobile #fish-inspector {
   padding: 12px 14px;
   backdrop-filter: blur(12px);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.hud-toggle-tab {
+  position: absolute;
+  right: -30px;
+  top: 10px;
+  width: 30px;
+  height: 38px;
+  border-radius: 0 10px 10px 0;
+  border: 1px solid var(--border-subtle);
+  border-left: none;
+  background: var(--bg-dark);
+  color: var(--accent);
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  box-shadow: 4px 4px 14px rgba(0, 0, 0, 0.35);
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.hud-toggle-tab:hover {
+  background: rgba(14, 30, 54, 0.92);
+  color: #ffffff;
+}
+
+.hud-toggle-tab .hud-toggle-arrow {
+  display: inline-block;
+  transition: transform 0.22s ease;
+}
+
+.hud-panel.hud-compact {
+  width: auto;
+  padding: 6px 12px;
+  border-radius: 10px 0 0 10px;
+}
+
+.hud-panel.hud-compact .hud-header,
+.hud-panel.hud-compact #fps-graph,
+.hud-panel.hud-compact .hud-grid,
+.hud-panel.hud-compact .renderer-footer {
+  display: none;
+}
+
+.hud-panel.hud-compact .fps-hero {
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-bottom: none;
+}
+
+.hud-panel.hud-compact .fps-value {
+  font-size: 22px;
+}
+
+.hud-panel.hud-compact .hud-toggle-tab {
+  top: -1px;
+  height: calc(100% + 2px);
+}
+
+.hud-panel.hud-compact .hud-toggle-arrow {
+  transform: rotate(180deg);
 }
 
 .hud-header {
@@ -889,7 +950,12 @@ input[type="checkbox"] {
     width: 225px;
     padding: 9px 10px;
   }
+  .hud-panel.hud-compact {
+    width: auto;
+    padding: 6px 10px;
+  }
   .fps-value { font-size: 28px; }
+  .hud-panel.hud-compact .fps-value { font-size: 20px; }
   #fps-graph { width: 105px; height: 36px; }
   .control-panel {
     width: min(310px, calc(100vw - 48px));

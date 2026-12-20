@@ -1780,6 +1780,7 @@ class AquariumApp {
     this.resScale = 1.0;
     this.isFullscreenMobile = false;
     this.panelWasCollapsedBeforeFs = false;
+    this.hudWasCompactBeforeFs = false;
 
     this.init();
   }
@@ -1964,11 +1965,14 @@ class AquariumApp {
 
     const btn = document.getElementById('btn-fullscreen');
     const panel = document.getElementById('control-panel');
+    const hud = document.getElementById('perf-hud');
     const label = btn.querySelector('.fs-label');
 
     if (active) {
       this.panelWasCollapsedBeforeFs = panel.classList.contains('collapsed');
+      this.hudWasCompactBeforeFs = hud.classList.contains('hud-compact');
       panel.classList.add('collapsed');
+      hud.classList.add('hud-compact');
       document.body.classList.add('fullscreen-mobile');
       btn.classList.add('active');
       if (label) label.textContent = 'Exit Fullscreen';
@@ -1986,6 +1990,9 @@ class AquariumApp {
       document.body.classList.remove('fullscreen-mobile');
       if (!this.panelWasCollapsedBeforeFs) {
         panel.classList.remove('collapsed');
+      }
+      if (!this.hudWasCompactBeforeFs) {
+        hud.classList.remove('hud-compact');
       }
       btn.classList.remove('active');
       if (label) label.textContent = 'Fullscreen';
@@ -2020,6 +2027,10 @@ class AquariumApp {
 
     document.getElementById('btn-toggle-panel').addEventListener('click', () => {
       document.getElementById('control-panel').classList.toggle('collapsed');
+    });
+
+    document.getElementById('btn-toggle-hud').addEventListener('click', () => {
+      document.getElementById('perf-hud').classList.toggle('hud-compact');
     });
 
     document.querySelectorAll('.tab-btn').forEach((btn) => {
