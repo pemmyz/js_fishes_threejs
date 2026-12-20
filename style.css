@@ -144,10 +144,61 @@ html, body {
   transition: width 0.2s ease;
 }
 
+/* Fullscreen Mobile Mode Button (Top-Left) */
+.fullscreen-btn {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 99px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-dark);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  transition: all 0.18s ease;
+}
+
+.fullscreen-btn:hover {
+  border-color: var(--border-bright);
+  background: rgba(14, 30, 54, 0.92);
+}
+
+.fullscreen-btn.active {
+  background: rgba(56, 217, 245, 0.22);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.fullscreen-btn .fs-icon {
+  font-size: 13px;
+  line-height: 1;
+}
+
+body.fullscreen-mobile #aquarium-canvas {
+  width: 100vw;
+  height: 100dvh;
+}
+
+body.fullscreen-mobile #perf-hud,
+body.fullscreen-mobile #camera-bar,
+body.fullscreen-mobile #fish-inspector {
+  display: none !important;
+}
+
 /* Performance HUD (Top-Left) */
 .hud-panel {
   position: fixed;
-  top: 14px;
+  top: 54px;
   left: 14px;
   width: 288px;
   z-index: 20;
@@ -406,7 +457,41 @@ html, body {
 }
 
 .control-panel.collapsed {
-  transform: translateX(calc(100% - 44px));
+  transform: translateX(calc(100% + 14px));
+}
+
+.panel-toggle-tab {
+  position: absolute;
+  left: -34px;
+  top: 12px;
+  width: 34px;
+  height: 44px;
+  border-radius: 10px 0 0 10px;
+  border: 1px solid var(--border-subtle);
+  border-right: none;
+  background: var(--bg-dark);
+  color: var(--accent);
+  backdrop-filter: blur(14px);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  box-shadow: -6px 6px 18px rgba(0, 0, 0, 0.35);
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.panel-toggle-tab:hover {
+  background: rgba(14, 30, 54, 0.92);
+  color: #ffffff;
+}
+
+.panel-toggle-tab .toggle-arrow {
+  display: inline-block;
+  transition: transform 0.28s ease;
+}
+
+.control-panel.collapsed .panel-toggle-tab .toggle-arrow {
+  transform: rotate(180deg);
 }
 
 .panel-header {
@@ -422,18 +507,6 @@ html, body {
   font-weight: 800;
   letter-spacing: 1.2px;
   color: var(--accent);
-}
-
-.control-panel.collapsed .panel-header {
-  flex-direction: row-reverse;
-}
-
-.control-panel.collapsed .panel-header h2 {
-  display: none;
-}
-
-.control-panel.collapsed #btn-toggle-panel {
-  transform: rotate(180deg);
 }
 
 .tab-nav {
@@ -819,7 +892,7 @@ input[type="checkbox"] {
   .fps-value { font-size: 28px; }
   #fps-graph { width: 105px; height: 36px; }
   .control-panel {
-    width: min(310px, 88vw);
+    width: min(310px, calc(100vw - 48px));
   }
   .camera-bar {
     max-width: calc(100vw - 24px);

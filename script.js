@@ -1778,6 +1778,8 @@ class AquariumApp {
     this.fpsHistory = new Array(60).fill(60);
     this.postFxEnabled = false;
     this.resScale = 1.0;
+    this.isFullscreenMobile = false;
+    this.panelWasCollapsedBeforeFs = false;
 
     this.init();
   }
@@ -1956,7 +1958,66 @@ class AquariumApp {
     document.getElementById('spectator-hint').classList.add('hidden');
   }
 
+  setFullscreenMobile(active) {
+    if (this.isFullscreenMobile === active) return;
+    this.isFullscreenMobile = active;
+
+    const btn = document.getElementById('btn-fullscreen');
+    const panel = document.getElementById('control-panel');
+    const label = btn.querySelector('.fs-label');
+
+    if (active) {
+      this.panelWasCollapsedBeforeFs = panel.classList.contains('collapsed');
+      panel.classList.add('collapsed');
+      document.body.classList.add('fullscreen-mobile');
+      btn.classList.add('active');
+      if (label) label.textContent = 'Exit Fullscreen';
+
+      const docEl = document.documentElement;
+      const reqFs = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+      if (reqFs && !document.fullscreenElement && !document.webkitFullscreenElement) {
+        try {
+          Promise.resolve(reqFs.call(docEl)).catch(() => {});
+        } catch {
+          // Ignore on browsers (e.g. iOS Safari) that disallow programmatic fullscreen
+        }
+      }
+    } else {
+      document.body.classList.remove('fullscreen-mobile');
+      if (!this.panelWasCollapsedBeforeFs) {
+        panel.classList.remove('collapsed');
+      }
+      btn.classList.remove('active');
+      if (label) label.textContent = 'Fullscreen';
+
+      const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exitFs && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          Promise.resolve(exitFs.call(document)).catch(() => {});
+        } catch {
+          // Ignore
+        }
+      }
+    }
+
+    setTimeout(() => this.handleResize(), 50);
+  }
+
   bindUI() {
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      this.setFullscreenMobile(!this.isFullscreenMobile);
+    });
+
+    const onNativeFullscreenChange = () => {
+      const inNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!inNativeFs && this.isFullscreenMobile) {
+        this.setFullscreenMobile(false);
+      }
+      this.handleResize();
+    };
+    document.addEventListener('fullscreenchange', onNativeFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onNativeFullscreenChange);
+
     document.getElementById('btn-toggle-panel').addEventListener('click', () => {
       document.getElementById('control-panel').classList.toggle('collapsed');
     });

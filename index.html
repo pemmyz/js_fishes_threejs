@@ -44,6 +44,12 @@
   <!-- WebGL Canvas -->
   <canvas id="aquarium-canvas"></canvas>
 
+  <!-- Fullscreen Mobile Mode Button (Top-Left) -->
+  <button id="btn-fullscreen" class="fullscreen-btn" type="button" title="Toggle Fullscreen Mobile Mode" aria-label="Toggle Fullscreen Mobile Mode">
+    <span class="fs-icon" aria-hidden="true">&#x26F6;</span>
+    <span class="fs-label">Fullscreen</span>
+  </button>
+
   <!-- Performance Monitoring HUD (Top-Left) -->
   <aside id="perf-hud" class="hud-panel" aria-label="Performance Monitor">
     <div class="hud-header">
@@ -69,7 +75,7 @@
       </div>
       <div class="metric">
         <span class="m-label">MIN / MAX</span>
-        <span class="m-val"><span id="hud-min-fps">60</span> / <span id="hud-max-fps">60</span></span>
+        <span id="hud-min-fps" class="m-val"><span id="hud-min-fps">60</span> / <span id="hud-max-fps">60</span></span>
       </div>
       <div class="metric">
         <span class="m-label">FRAME TIME</span>
@@ -137,9 +143,11 @@
 
   <!-- Collapsible Control Panel (Right) -->
   <aside id="control-panel" class="control-panel" aria-label="Simulation Controls">
+    <button id="btn-toggle-panel" class="panel-toggle-tab" type="button" title="Collapse / Expand Aquarium Lab" aria-label="Collapse or Expand Aquarium Lab">
+      <span class="toggle-arrow">&#x25B8;</span>
+    </button>
     <div class="panel-header">
       <h2>AQUARIUM LAB</h2>
-      <button id="btn-toggle-panel" class="icon-btn" title="Collapse / Expand Panel">&#x25B8;</button>
     </div>
 
     <div class="tab-nav" role="tablist">
